@@ -1,6 +1,8 @@
 name = "macross-asset"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
+# Keep variables added in the Cloudflare dashboard when a new build deploys
+keep_vars = true
 
 # Static files (CSS, JS, images) in ./public are served first; everything else goes to the Worker.
 [assets]
