@@ -1,0 +1,26 @@
+name = "macross-asset"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Static files (CSS, JS, images) in ./public are served first; everything else goes to the Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+SITE_URL = "https://macrossasset.com"
+
+# Create with:  npx wrangler d1 create macross-asset   then paste the database_id below
+[[d1_databases]]
+binding = "DB"
+database_name = "macross-asset"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Optional: photos are stored in D1 by default. To use R2 instead (needs R2 enabled on the account):
+#   npx wrangler r2 bucket create macross-asset-images   and uncomment:
+# [[r2_buckets]]
+# binding = "IMAGES"
+# bucket_name = "macross-asset-images"
+
+[observability]
+enabled = true
