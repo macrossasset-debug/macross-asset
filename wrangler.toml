@@ -14,7 +14,7 @@ SITE_URL = "https://macrossasset.com"
 [[d1_databases]]
 binding = "DB"
 database_name = "macross-asset"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "fec18227-03b5-4de2-a965-cc83f1e0966b"
 
 # Optional: photos are stored in D1 by default. To use R2 instead (needs R2 enabled on the account):
 #   npx wrangler r2 bucket create macross-asset-images   and uncomment:
