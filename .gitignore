@@ -1,3 +1,6 @@
 node_modules
 .wrangler
 .dev.vars
+
+# listing import output (contains owner contacts)
+tools/listings/*.json

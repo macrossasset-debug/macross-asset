@@ -1,6 +1,6 @@
 import { esc, waLink, lineLink, telLink } from '../lib.js';
 import { ldScript, orgSchema, websiteSchema } from '../seo.js';
-import { STATIONS, LINES } from '../data.js';
+import { STATIONS, CORE_STATIONS, LINES } from '../data.js';
 
 export function layout({ s, base, path, title, description, body, schemas = [], ogImage, noindex = false, canonical }) {
   const fullTitle = title ? `${title} | ${s.site_name}` : `${s.site_name} – ${s.tagline}`;
@@ -84,11 +84,11 @@ ${body}
     </div>
     <div>
       <h2 class="ftr-h">BTS Sukhumvit Line</h2>
-      <ul class="ftr-list">${STATIONS.filter((x) => x.line === 'bts').map((x) => `<li><a href="/area/${x.slug}">Condos near ${esc(x.name)}</a></li>`).join('')}</ul>
+      <ul class="ftr-list">${CORE_STATIONS.filter((x) => x.line === 'bts').map((x) => `<li><a href="/area/${x.slug}">Condos near ${esc(x.name)}</a></li>`).join('')}</ul>
     </div>
     <div>
       <h2 class="ftr-h">MRT Blue Line</h2>
-      <ul class="ftr-list">${STATIONS.filter((x) => x.line === 'mrt').map((x) => `<li><a href="/area/${x.slug}">Condos near ${esc(x.name)}</a></li>`).join('')}</ul>
+      <ul class="ftr-list">${CORE_STATIONS.filter((x) => x.line === 'mrt').map((x) => `<li><a href="/area/${x.slug}">Condos near ${esc(x.name)}</a></li>`).join('')}<li><a href="/areas">More areas</a></li></ul>
     </div>
     <div>
       <h2 class="ftr-h">Follow</h2>

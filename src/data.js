@@ -3,6 +3,7 @@
 export const LINES = {
   bts: { name: 'BTS Sukhumvit Line', short: 'BTS', color: '#5E9E2F' },
   mrt: { name: 'MRT Blue Line', short: 'MRT', color: '#1F4E9C' },
+  arl: { name: 'Airport Rail Link', short: 'ARL', color: '#B5122A' },
 };
 
 // Order matters: it is the order stations appear on the line map.
@@ -76,9 +77,62 @@ export const STATIONS = [
     lead: 'Ratchadaphisek Road: malls, theatres and good-value condos.',
     intro: 'Thailand Cultural Centre station sits on Ratchadaphisek Road, near the Thailand Cultural Centre and several malls. Condos here are often more affordable than on Sukhumvit, while the MRT reaches Asok in a few stops.',
   },
+  // ----- more areas (listings from the owner sheet). minor: kept off the home map and cards -----
+  {
+    slug: 'chit-lom', th: 'ชิดลม', minor: true, name: 'Chit Lom', line: 'bts', code: 'E1',
+    lead: 'Central shopping district by CentralWorld and Gaysorn.',
+    intro: 'Chit Lom is Bangkok’s central shopping district, with CentralWorld, Gaysorn and Central Chidlom along the BTS skywalk. Condos here are mostly high-rise and close to Lumphini Park and the embassies on Wireless Road.',
+  },
+  {
+    slug: 'phloen-chit', th: 'เพลินจิต', minor: true, name: 'Phloen Chit', line: 'bts', code: 'E2',
+    lead: 'Wireless Road and Central Embassy, minutes from Lumphini Park.',
+    intro: 'Phloen Chit covers Wireless Road and Ruam Rudee, home to embassies, Central Embassy and Park Ventures. It suits people who work in the CBD and want quieter streets than lower Sukhumvit.',
+  },
+  {
+    slug: 'nana', th: 'นานา', minor: true, name: 'Nana', line: 'bts', code: 'E3',
+    lead: 'Lower Sukhumvit, one stop from Asok.',
+    intro: 'Nana covers lower Sukhumvit from Soi 1 to Soi 11, with hotels, restaurants and international hospitals nearby. Condos range from older spacious buildings to new towers, one BTS stop from Asok.',
+  },
+  {
+    slug: 'ratchathewi', th: 'ราชเทวี', minor: true, name: 'Ratchathewi', line: 'bts', code: 'N1',
+    lead: 'One stop from Siam, near Phaya Thai Road.',
+    intro: 'Ratchathewi sits one stop from Siam on the BTS Sukhumvit Line. Condos here give quick access to Siam’s malls and universities at lower rents than Sukhumvit.',
+  },
+  {
+    slug: 'phaya-thai', th: 'พญาไท', minor: true, name: 'Phaya Thai', line: 'bts', code: 'N2',
+    lead: 'BTS and Airport Rail Link interchange.',
+    intro: 'Phaya Thai connects the BTS with the Airport Rail Link to Suvarnabhumi Airport, which makes it practical for frequent travellers. Rents are generally moderate for a central location.',
+  },
+  {
+    slug: 'ari', th: 'อารีย์', minor: true, name: 'Ari', line: 'bts', code: 'N5',
+    lead: 'Leafy sois, cafés and a relaxed residential feel.',
+    intro: 'Ari is a residential neighbourhood known for its cafés, restaurants and tree-lined sois. It is on the BTS Sukhumvit Line north of Victory Monument, a few stops from Siam.',
+  },
+  {
+    slug: 'bang-na', th: 'บางนา', minor: true, name: 'Bang Na', line: 'bts', code: 'E13',
+    lead: 'Good-value condos near BITEC and Bangna-Trat Road.',
+    intro: 'Bang Na at the southern end of Sukhumvit has BITEC and Central Bangna, and easy access to the expressway towards Suvarnabhumi Airport. Condos here are usually priced well below inner Sukhumvit.',
+  },
+  {
+    slug: 'huai-khwang', th: 'ห้วยขวาง', minor: true, name: 'Huai Khwang', line: 'mrt', code: 'BL18',
+    lead: 'Ratchadaphisek Road, one stop north of Thailand Cultural Centre.',
+    intro: 'Huai Khwang on Ratchadaphisek Road has night markets, street food and many mid-range condos. The MRT Blue Line reaches Sukhumvit and Asok in a few stops.',
+  },
+  {
+    slug: 'sirindhorn', th: 'สิรินธร', minor: true, name: 'Sirindhorn', line: 'mrt', code: 'BL06',
+    lead: 'Thonburi side on the MRT Blue Line, near Charan Sanitwong Road.',
+    intro: 'Sirindhorn station is on the Thonburi side of the MRT Blue Line along Charan Sanitwong Road. Condos here are among the most affordable on the Blue Line loop.',
+  },
+  {
+    slug: 'hua-mak', th: 'หัวหมาก', minor: true, name: 'Hua Mak', line: 'arl', code: 'A5',
+    lead: 'Airport Rail Link and Yellow Line interchange near Ramkhamhaeng.',
+    intro: 'Hua Mak links the Airport Rail Link with the MRT Yellow Line, near Ramkhamhaeng University and The Mall Bangkapi. Rents are some of the lowest in central-east Bangkok.',
+  },
 ];
 
 export const stationBySlug = (s) => STATIONS.find((x) => x.slug === s);
+// The 10 core stations shown on the home map, cards and footer
+export const CORE_STATIONS = STATIONS.filter((x) => !x.minor);
 
 export const DEFAULT_FAQ = [
   {

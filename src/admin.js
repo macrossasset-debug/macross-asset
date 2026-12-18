@@ -260,7 +260,7 @@ async function saveListing(req, env) {
   const f = Object.fromEntries(await req.formData());
   const num = (v) => { const n = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; };
   const int = (v) => { const n = num(v); return n == null ? null : Math.round(n); };
-  const imgs = String(f.images || '').split(/\n/).map((x) => x.trim()).filter((x) => /^(https?:\/\/|\/img\/)/.test(x));
+  const imgs = String(f.images || '').split(/\n/).map((x) => x.trim()).filter((x) => /^(https?:\/\/|\/)/.test(x));
   const t = nowISO();
   const data = {
     title: String(f.title || '').trim().slice(0, 140), project: String(f.project || '').trim() || null,
@@ -290,6 +290,44 @@ async function saveListing(req, env) {
   const keys = Object.keys(data);
   await env.DB.prepare(`INSERT INTO listings (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`).bind(...keys.map((k) => data[k])).run();
   return redirect(`/admin/listings?saved=${code}`);
+}
+
+// Bulk upsert from the owner sheet (used by the listing-import workflow).
+// Body: { items: [{ code, title, description, ... , images: [...] }] }
+// New codes are inserted; existing codes keep their slug, featured flag and any photos uploaded in Admin.
+const BULK_KEYS = ['title', 'project', 'deal', 'rent_price', 'sale_price', 'station', 'walk_min', 'bedrooms', 'bathrooms', 'size_sqm', 'floor', 'furnished', 'pets', 'features', 'description', 'map_query', 'owner_name', 'owner_contact', 'owner_note', 'available_from', 'status'];
+async function bulkUpsert(req, env) {
+  const body = await req.json().catch(() => null);
+  if (!body || !Array.isArray(body.items)) return json({ error: 'items[] required' }, 400);
+  const t = nowISO();
+  const out = { created: [], updated: [], skipped: [] };
+  for (const it of body.items.slice(0, 200)) {
+    const code = String(it.code || '').toUpperCase();
+    if (!/^MA\d{3,}$/.test(code) || !String(it.title || '').trim()) { out.skipped.push(code || '?'); continue; }
+    const d = {};
+    for (const k of BULK_KEYS) if (it[k] !== undefined) d[k] = it[k];
+    if (d.station && !stationBySlug(d.station)) d.station = null;
+    if (d.status && !STATUS_TH[d.status]) d.status = 'available';
+    d.title = String(d.title).trim().slice(0, 140);
+    const imgs = Array.isArray(it.images) ? it.images.filter((x) => typeof x === 'string' && /^(https?:\/\/|\/)/.test(x)) : null;
+    const cur = await env.DB.prepare('SELECT id, images FROM listings WHERE code = ?').bind(code).first();
+    if (cur) {
+      const had = parseImages(cur.images);
+      if (imgs && imgs.length && !had.some((x) => x.startsWith('/img/'))) d.images = JSON.stringify(imgs);
+      d.is_sample = 0;
+      d.updated_at = t;
+      const keys = Object.keys(d);
+      await env.DB.prepare(`UPDATE listings SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => d[k] ?? null), cur.id).run();
+      out.updated.push(code);
+    } else {
+      Object.assign(d, { code, slug: `${code.toLowerCase()}-${slugify(d.title)}`, images: JSON.stringify(imgs || []), featured: 0, is_sample: 0, created_at: t, updated_at: t });
+      if (!d.status) d.status = 'available';
+      const keys = Object.keys(d);
+      await env.DB.prepare(`INSERT INTO listings (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`).bind(...keys.map((k) => d[k] ?? null)).run();
+      out.created.push(code);
+    }
+  }
+  return json(out);
 }
 
 // ------------------------------------------------------------------ leads
@@ -450,6 +488,7 @@ export async function handleAdmin(req, env, ctx, { url, path, base }) {
   if (path === '/admin/listings') return html(await listingsIndex(env, url, flash), 200, noStore);
   if (path === '/admin/listings/new') return html(shell({ title: 'เพิ่มลิสติ้ง', active: 'listings', body: listingForm(null, await nextCode(env)) }), 200, noStore);
   if (path === '/admin/listings/save' && req.method === 'POST') return saveListing(req, env);
+  if (path === '/admin/api/bulk' && req.method === 'POST') return bulkUpsert(req, env);
   if (path === '/admin/listings/delete-samples' && req.method === 'POST') { await env.DB.prepare('DELETE FROM listings WHERE is_sample = 1').run(); return redirect('/admin/listings?deleted=1'); }
   if ((m = path.match(/^\/admin\/listings\/(\d+)\/delete$/)) && req.method === 'POST') { await env.DB.prepare('DELETE FROM listings WHERE id = ?').bind(m[1]).run(); return redirect('/admin/listings?deleted=1'); }
   if ((m = path.match(/^\/admin\/listings\/(\d+)$/))) {

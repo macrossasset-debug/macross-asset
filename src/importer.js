@@ -27,6 +27,8 @@ export function parseCSV(text) {
 const STATION_TH = [
   ['ศูนย์วัฒนธรรม', 'thailand-cultural-centre'], ['พระราม 9', 'phra-ram-9'], ['พระราม9', 'phra-ram-9'], ['เพชรบุรี', 'phetchaburi'],
   ['พร้อมพงษ์', 'phrom-phong'], ['ทองหล่อ', 'thong-lo'], ['เอกมัย', 'ekkamai'], ['พระโขนง', 'phra-khanong'], ['อ่อนนุช', 'on-nut'], ['อโศก', 'asok'],
+  ['เพลินจิต', 'phloen-chit'], ['ชิดลม', 'chit-lom'], ['นานา', 'nana'], ['ราชเทวี', 'ratchathewi'], ['พญาไท', 'phaya-thai'], ['อารีย์', 'ari'],
+  ['บางนา', 'bang-na'], ['ห้วยขวาง', 'huai-khwang'], ['สุทธิสาร', 'huai-khwang'], ['สิรินธร', 'sirindhorn'], ['หัวหมาก', 'hua-mak'],
 ];
 const STATION_EN = STATIONS.map((s) => [s.name.toLowerCase().replace(/\s*\(mrt\)/, ''), s.slug]);
 

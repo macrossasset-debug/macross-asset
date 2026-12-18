@@ -1,5 +1,5 @@
 import { esc, fmtTHB, bedLabel, parseImages, waLink, lineLink, lineMsgLink, telLink } from '../lib.js';
-import { STATIONS, LINES, stationBySlug } from '../data.js';
+import { STATIONS, CORE_STATIONS, LINES, stationBySlug } from '../data.js';
 import { layout } from './layout.js';
 import { breadcrumbSchema, faqSchema, listingSchema, listingSummary } from '../seo.js';
 
@@ -103,8 +103,8 @@ export function listingCard(l) {
 
 function lineMap(counts, deal) {
   // BTS runs east along y=300; MRT runs north from the Asok/Sukhumvit interchange.
-  const bts = STATIONS.filter((s) => s.line === 'bts');
-  const mrt = STATIONS.filter((s) => s.line === 'mrt');
+  const bts = CORE_STATIONS.filter((s) => s.line === 'bts');
+  const mrt = CORE_STATIONS.filter((s) => s.line === 'mrt');
   const MX = 200; // MRT x position
   const bx = (i) => 320 + i * 140;
   const my = (i) => 300 - i * 68;
@@ -134,7 +134,7 @@ function lineMap(counts, deal) {
     ${bts.map((s, i) => stop(s, bx(i), 300, 'below')).join('')}
     ${mrt.map((s, i) => stop(s, MX, my(i), i === 0 ? 'left' : 'right')).join('')}
   </svg>
-  <figcaption class="visually-hidden">Stations served: ${STATIONS.map((s) => s.name).join(', ')}.</figcaption>
+  <figcaption class="visually-hidden">Stations served: ${CORE_STATIONS.map((s) => s.name).join(', ')}.</figcaption>
 </figure>
 <div class="chips-map">
   <p class="chips-h"><i class="dot dot-bts"></i>BTS Sukhumvit Line</p>
@@ -260,7 +260,7 @@ export function homePage({ s, base, featured, counts, total }) {
   <div class="wrap">
     <div class="sec-head"><h2 class="h2">Neighbourhoods we know well</h2><a class="link" href="/areas">All area guides</a></div>
     <div class="areas">
-      ${STATIONS.map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short}</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('')}
+      ${CORE_STATIONS.map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short}</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('')}
     </div>
   </div>
 </section>
@@ -314,7 +314,8 @@ export function listingsPage({ s, base, listings, q, path }) {
       <label><span>Rent or buy</span><select name="deal"><option value="rent"${sel(q.deal, 'rent')}>Rent</option><option value="sale"${sel(q.deal, 'sale')}>Buy</option></select></label>
       <label><span>Station</span><select name="station"><option value="">All stations</option>
         <optgroup label="BTS Sukhumvit Line">${STATIONS.filter((x) => x.line === 'bts').map((x) => `<option value="${x.slug}"${sel(q.station, x.slug)}>${esc(x.name)}</option>`).join('')}</optgroup>
-        <optgroup label="MRT Blue Line">${STATIONS.filter((x) => x.line === 'mrt').map((x) => `<option value="${x.slug}"${sel(q.station, x.slug)}>${esc(x.name)}</option>`).join('')}</optgroup></select></label>
+        <optgroup label="MRT Blue Line">${STATIONS.filter((x) => x.line === 'mrt').map((x) => `<option value="${x.slug}"${sel(q.station, x.slug)}>${esc(x.name)}</option>`).join('')}</optgroup>
+        <optgroup label="Airport Rail Link">${STATIONS.filter((x) => x.line === 'arl').map((x) => `<option value="${x.slug}"${sel(q.station, x.slug)}>${esc(x.name)}</option>`).join('')}</optgroup></select></label>
       <label><span>Bedrooms</span><select name="bed"><option value="">Any</option><option value="0"${sel(q.bed, '0')}>Studio</option><option value="1"${sel(q.bed, '1')}>1</option><option value="2"${sel(q.bed, '2')}>2</option><option value="3"${sel(q.bed, '3')}>3+</option></select></label>
       <label><span>Max price (THB)</span><input name="max" inputmode="numeric" value="${esc(q.max || '')}" placeholder="No limit"></label>
       <label><span>Walk to station</span><select name="walk"><option value="">Any</option><option value="5"${sel(q.walk, '5')}>Up to 5 min</option><option value="10"${sel(q.walk, '10')}>Up to 10 min</option></select></label>
@@ -356,7 +357,7 @@ export function listingPage({ s, base, l, similar }) {
     ['Price per sqm', l.size_sqm && l.sale_price ? `฿${fmtTHB(Math.round(l.sale_price / l.size_sqm))}` : ''],
     ['Floor', l.floor],
     ['Furniture', l.furnished],
-    ['Pets', l.pets ? 'Allowed' : 'Not allowed'],
+    ['Pets', l.pets ? 'Allowed' : ''],
     ['Building', l.project && !/^\[/.test(l.project) ? l.project : ''],
     ['Station', st ? `${LINES[st.line].short} ${st.name}${l.walk_min ? `, ${l.walk_min} min walk` : ''}` : ''],
   ].filter(([, v]) => v !== '' && v != null);
@@ -472,7 +473,7 @@ ${contactBand(s, `Looking near ${st.name}? Message us.`)}`;
 }
 
 export function areasPage({ s, base, counts }) {
-  const group = (line) => STATIONS.filter((x) => x.line === line).map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short} · ${counts[st.slug] || 0} listings</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('');
+  const group = (line, minor = false) => STATIONS.filter((x) => (line ? x.line === line : true) && !!x.minor === minor).map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short} · ${counts[st.slug] || 0} listings</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('');
   const body = `
 <section class="page-head"><div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Areas</span></nav>
@@ -484,6 +485,8 @@ export function areasPage({ s, base, counts }) {
   <div class="areas">${group('bts')}</div>
   <h2 class="h3 line-h"><i class="dot dot-mrt"></i>MRT Blue Line, Sukhumvit to Thailand Cultural Centre</h2>
   <div class="areas">${group('mrt')}</div>
+  <h2 class="h3 line-h">More areas with our listings</h2>
+  <div class="areas">${group(null, true)}</div>
 </div></section>
 ${contactBand(s)}`;
   return layout({ s, base, path: '/areas', title: 'Bangkok area guides for expats – BTS & MRT stations', description: 'Where to live in Bangkok near the BTS and MRT: Asok, Phrom Phong, Thong Lo, Ekkamai, Phra Khanong, On Nut, Phetchaburi, Rama 9 and Thailand Cultural Centre.', body, schemas: [breadcrumbSchema(base, [{ name: 'Home', path: '/' }, { name: 'Areas', path: '/areas' }])] });
