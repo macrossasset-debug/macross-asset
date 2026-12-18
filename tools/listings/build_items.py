@@ -1,6 +1,6 @@
 """Build website listing items from the owner sheet + photo folder listing.
 
-Usage: python3 build_items.py rows.json photo_listing.json out.json
+Usage: python3 tools/listings/build_items.py rows.json photo_listing.json out.json
 rows.json      : list of dicts (sheet header -> value) from the "Listing" tab
 photo_listing  : device_list_dir JSON of the Listing folder (recursive)
 """
@@ -8,7 +8,7 @@ import json, math, re, sys, datetime
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from notes_en import N
 
-TODAY = datetime.date(2026, 12, 19)
+TODAY = datetime.date.today()
 
 STATION = {  # slug: (line short, English name, Thai keywords)
     'asok': ('BTS', 'Asok', ['อโศก']), 'phrom-phong': ('BTS', 'Phrom Phong', ['พร้อมพงษ์']),
