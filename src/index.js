@@ -217,6 +217,30 @@ const worker = {
       return new Response(new Uint8Array(row.data), { headers: { 'content-type': row.type || 'image/jpeg', ...cacheHdr } });
     }
 
+    // Station photos (Wikimedia Commons). The first request copies the photo into D1,
+    // after that it is always served from our own database + Cloudflare cache.
+    const stImg = path.match(/^\/station-img\/([a-z0-9-]+)\.jpg$/);
+    if (stImg) {
+      const st = stationBySlug(stImg[1]);
+      if (!st || !st.photo) return new Response('Not found', { status: 404 });
+      const hdr = { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=2592000' };
+      const key = `station/${st.slug}/${st.credit?.file || 'photo'}`;
+      const row = await env.DB.prepare('SELECT data FROM images WHERE key = ?').bind(key).first();
+      if (row) return new Response(new Uint8Array(row.data), { headers: hdr });
+      try {
+        const r = await fetch(st.photo, {
+          headers: { 'user-agent': `MacrossAssetSite/1.0 (${base})` },
+          cf: { cacheTtl: 2592000, cacheEverything: true },
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const buf = await r.arrayBuffer();
+        ctx.waitUntil(env.DB.prepare('INSERT OR REPLACE INTO images (key, type, data, created_at) VALUES (?,?,?,?)').bind(key, 'image/jpeg', buf, nowISO()).run().catch(() => {}));
+        return new Response(buf, { headers: hdr });
+      } catch {
+        return redirect(st.photo, 302);
+      }
+    }
+
     const s = await getSettings(env);
 
     // ----- SEO files -----

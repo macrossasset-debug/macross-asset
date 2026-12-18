@@ -101,8 +101,8 @@ ${body}
       </ul>
     </div>
   </div>
-  <p class="wrap ftr-credits">Area photos: ${STATIONS.filter((x) => x.credit).map((x) => `${esc(x.name)} – ${esc(x.credit.by)}, ${esc(x.credit.license)} (${esc(x.credit.via)})`).join(' · ')}</p>
-  <div class="wrap ftr-base">© ${new Date().getFullYear()} ${esc(s.site_name)}. Listings are updated by our team; availability is confirmed when you contact us. <a href="/privacy">Privacy</a></div>
+  <p class="wrap ftr-credits">Station photos via Wikimedia Commons: ${STATIONS.filter((x) => x.credit).map((x) => `${esc(x.name)} – ${x.credit.file ? `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(x.credit.file)}" target="_blank" rel="noopener nofollow">${esc(x.credit.by)}</a>` : esc(x.credit.by)} (${esc(x.credit.license)})`).join(' · ')}</p>
+  <div class="wrap ftr-base"><span>© ${new Date().getFullYear()} ${esc(s.site_name)}. Listings are updated by our team; availability is confirmed when you contact us. <a href="/privacy">Privacy</a></span><a class="ftr-admin" href="/admin" rel="nofollow"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>Admin</a></div>
 </footer>
 
 <div class="dock" role="complementary" aria-label="Quick contact">

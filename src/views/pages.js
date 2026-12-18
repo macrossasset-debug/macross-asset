@@ -10,6 +10,24 @@ const stationTag = (slug, walk) => {
   return `<span class="st-tag st-${st.line}"><i aria-hidden="true"></i>${LINES[st.line].short} ${esc(st.name)}${walk ? ` · ${walk} min walk` : ''}</span>`;
 };
 
+// Photo slider for the condo page: swipe / arrows / keyboard / thumbnails, tap to view full screen.
+function gallery(l, imgs) {
+  if (!imgs.length) return `<div class="gallery gallery-empty"><figure class="g-item g-main">${specPlate(l, true)}</figure></div>`;
+  const n = imgs.length;
+  const multi = n > 1;
+  return `<div class="gs" data-gallery aria-roledescription="carousel" aria-label="Photos of ${esc(l.code)}">
+  <div class="gs-stage">
+    <div class="gs-track" data-gs-track tabindex="0">
+      ${imgs.map((src, i) => `<figure class="gs-slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}"><img src="${esc(src)}" alt="${esc(l.title)} – photo ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} draggable="false"></figure>`).join('')}
+    </div>
+    ${multi ? `<button class="gs-nav gs-prev" type="button" data-gs-prev aria-label="Previous photo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button>
+    <button class="gs-nav gs-next" type="button" data-gs-next aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.6 18.6 10 20l8-8-8-8-1.4 1.4 6.6 6.6z"/></svg></button>` : ''}
+    <span class="gs-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 5h-3.2L15 3H9L7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm-8 13a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg><b data-gs-i>1</b> / ${n}</span>
+  </div>
+  ${multi ? `<div class="gs-thumbs" data-gs-thumbs>${imgs.map((src, i) => `<button type="button" class="gs-thumb"${i === 0 ? ' aria-current="true"' : ''} data-gs-go="${i}" aria-label="Show photo ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+</div>`;
+}
+
 export function priceHTML(l, compact = false) {
   const out = [];
   if (l.deal === 'rent' || l.deal === 'both')
@@ -346,9 +364,7 @@ export function listingPage({ s, base, l, similar }) {
 </section>
 <section class="sec sec-tight">
   <div class="wrap">
-    <div class="gallery" data-gallery>
-      ${imgs.length ? imgs.map((src, i) => `<figure class="g-item${i === 0 ? ' g-main' : ''}"><img src="${esc(src)}" alt="${esc(l.title)} – photo ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></figure>`).join('') : `<figure class="g-item g-main">${specPlate(l, true)}</figure>`}
-    </div>
+    ${gallery(l, imgs)}
     <div class="detail">
       <div class="detail-main">
         <div class="card-badges static">${dealBadge(l)}</div>
