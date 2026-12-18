@@ -44,6 +44,7 @@ ${s.geo_lat && s.geo_lng ? `<meta name="geo.position" content="${esc(s.geo_lat)}
 <link rel="alternate" type="text/plain" title="LLM summary" href="/llms.txt">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@700&text=%E0%B8%81%E0%B8%82%E0%B8%87%E0%B8%8A%E0%B8%92%E0%B8%97%E0%B8%98%E0%B8%99%E0%B8%9A%E0%B8%9B%E0%B8%9E%E0%B8%A1%E0%B8%A2%E0%B8%A3%E0%B8%A5%E0%B8%A7%E0%B8%A8%E0%B8%A9%E0%B8%AA%E0%B8%AB%E0%B8%AD%E0%B8%B0%E0%B8%B1%E0%B8%B2%E0%B8%B4%E0%B8%B5%E0%B8%B8%E0%B8%B9%E0%B9%80%E0%B9%81%E0%B9%82%E0%B9%84%E0%B9%88%E0%B9%89%E0%B9%8C9&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=2">
 ${ldScript(orgSchema(s, base))}
 ${path === '/' ? ldScript(websiteSchema(s, base)) : ''}

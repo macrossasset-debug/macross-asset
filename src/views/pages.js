@@ -10,6 +10,13 @@ const stationTag = (slug, walk) => {
   return `<span class="st-tag st-${st.line}"><i aria-hidden="true"></i>${LINES[st.line].short} ${esc(st.name)}${walk ? ` · ${walk} min walk` : ''}</span>`;
 };
 
+// Area card picture: a city view of the neighbourhood with a station name sign in front.
+function areaMedia(st) {
+  const en = st.name.replace(/\s*\(MRT\)$/, '');
+  const long = st.th.length > 12 || en.length > 16;
+  return `<span class="area-media">${st.img ? `<img src="${st.img}" alt="${esc(en)} area, Bangkok" loading="lazy">` : ''}<span class="st-sign st-sign-${st.line}${long ? ' st-sign-long' : ''}" aria-hidden="true"><span class="st-sign-th" lang="th">${esc(st.th).replace('วัฒนธรรมแห่ง', 'วัฒนธรรม<br>แห่ง')}</span><span class="st-sign-en">${esc(en)}<i>${esc(st.code)}</i></span></span></span>`;
+}
+
 // Photo slider for the condo page: swipe / arrows / keyboard / thumbnails, tap to view full screen.
 function gallery(l, imgs) {
   if (!imgs.length) return `<div class="gallery gallery-empty"><figure class="g-item g-main">${specPlate(l, true)}</figure></div>`;
@@ -253,7 +260,7 @@ export function homePage({ s, base, featured, counts, total }) {
   <div class="wrap">
     <div class="sec-head"><h2 class="h2">Neighbourhoods we know well</h2><a class="link" href="/areas">All area guides</a></div>
     <div class="areas">
-      ${STATIONS.map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${st.img ? `<img src="${st.img}" alt="${esc(st.name)}, Bangkok" loading="lazy">` : `<span class="area-ph" aria-hidden="true">${esc(st.code)}</span>`}<span class="area-line">${LINES[st.line].short}</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('')}
+      ${STATIONS.map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short}</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('')}
     </div>
   </div>
 </section>
@@ -465,7 +472,7 @@ ${contactBand(s, `Looking near ${st.name}? Message us.`)}`;
 }
 
 export function areasPage({ s, base, counts }) {
-  const group = (line) => STATIONS.filter((x) => x.line === line).map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${st.img ? `<img src="${st.img}" alt="${esc(st.name)}, Bangkok" loading="lazy">` : `<span class="area-ph" aria-hidden="true">${esc(st.code)}</span>`}<span class="area-line">${LINES[st.line].short} · ${counts[st.slug] || 0} listings</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('');
+  const group = (line) => STATIONS.filter((x) => x.line === line).map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short} · ${counts[st.slug] || 0} listings</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('');
   const body = `
 <section class="page-head"><div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Areas</span></nav>
