@@ -150,3 +150,6 @@ form.inline { display: inline; margin: 0; }
 .a-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
 .a-hint { align-self: end; margin: 0 0 10px; }
 .row-actions form.inline { margin-left: 10px; } .row-actions .a-link { font-size: 13px; }
+
+.a-search { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+.a-search input[type=search] { flex: 1 1 360px; min-width: 220px; padding: 10px 12px; border: 1px solid #d5dbe1; border-radius: 8px; font: inherit; }

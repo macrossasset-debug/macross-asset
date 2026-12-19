@@ -4,6 +4,17 @@
     f.addEventListener('submit', function (e) { if (!confirm(f.getAttribute('data-confirm'))) e.preventDefault(); });
   });
 
+  // listings: filter the table instantly while typing (Enter / ค้นหา also searches the full text on the server)
+  var ls = document.querySelector('[data-live-search]');
+  if (ls) {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('tr[data-hay]')), cnt = document.querySelector('[data-live-count]');
+    ls.addEventListener('input', function () {
+      var t = ls.value.trim().toLowerCase().replace(/,/g, ''), n = 0;
+      rows.forEach(function (r) { var ok = !t || r.getAttribute('data-hay').replace(/,/g, '').indexOf(t) > -1; r.hidden = !ok; if (ok) n++; });
+      if (cnt) cnt.textContent = t ? 'พบ ' + n + ' รายการ' : 'เรียงตามรหัส MA001 → ล่าสุด';
+    });
+  }
+
   // chart tooltips
   document.querySelectorAll('.c-wrap').forEach(function (w) {
     var tip = w.querySelector('.c-tip'), svg = w.querySelector('svg');

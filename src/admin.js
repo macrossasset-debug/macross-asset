@@ -165,19 +165,37 @@ ${todo.length ? `<section class="a-card a-todo"><h2>เช็กลิสต์ 
 // ------------------------------------------------------------------ listings
 async function listingsIndex(env, url, flash) {
   const st = url.searchParams.get('status') || '';
-  const where = st ? 'WHERE l.status = ?' : '';
-  const { results } = await env.DB.prepare(`SELECT l.*, (SELECT COUNT(*) FROM events e WHERE e.listing_id = l.id AND e.type='listing_view' AND e.day >= ?) views, (SELECT COUNT(*) FROM leads d WHERE d.listing_id = l.id) leads FROM listings l ${where} ORDER BY l.created_at DESC`).bind(daysAgo(29), ...(st ? [st] : [])).all();
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+  const w = [], a = [];
+  if (st) { w.push('l.status = ?'); a.push(st); }
+  if (q) {
+    // station names (English / Thai) typed in the box also match their slug
+    const stHits = STATIONS.filter((x) => x.name.toLowerCase().includes(q.toLowerCase()) || x.th.includes(q)).map((x) => x.slug);
+    const cols = ['l.code', 'l.title', 'l.project', 'l.station', 'l.floor', 'l.features', 'l.description', 'l.owner_name', 'l.owner_contact', 'l.owner_note', 'l.available_from', 'CAST(l.rent_price AS TEXT)', 'CAST(l.sale_price AS TEXT)'];
+    w.push(`(${cols.map((c) => `${c} LIKE ?`).join(' OR ')}${stHits.length ? ` OR l.station IN (${stHits.map(() => '?').join(',')})` : ''})`);
+    const like = `%${q.replace(/,/g, '')}%`;
+    a.push(...cols.map(() => like), ...stHits);
+  }
+  const where = w.length ? `WHERE ${w.join(' AND ')}` : '';
+  const { results } = await env.DB.prepare(`SELECT l.*, (SELECT COUNT(*) FROM events e WHERE e.listing_id = l.id AND e.type='listing_view' AND e.day >= ?) views, (SELECT COUNT(*) FROM leads d WHERE d.listing_id = l.id) leads FROM listings l ${where} ORDER BY CASE WHEN l.code LIKE 'MA%' THEN 0 ELSE 1 END, CAST(substr(l.code, 3) AS INTEGER) ASC, l.code ASC`).bind(daysAgo(29), ...a).all();
   const samples = results.filter((r) => r.is_sample).length;
   const body = `
 <header class="a-head"><h1>ลิสติ้ง <small>${results.length}</small></h1><a class="a-btn a-btn-primary" href="/admin/listings/new">+ เพิ่มลิสติ้ง</a></header>
 ${samples ? `<form method="post" action="/admin/listings/delete-samples" class="a-note" data-confirm="ลบลิสติ้งตัวอย่างทั้งหมด ${samples} รายการ?">มีลิสติ้งตัวอย่าง ${samples} รายการที่ยังแสดงบนเว็บ <button class="a-btn a-btn-danger-ghost">ลบตัวอย่างทั้งหมด</button></form>` : ''}
-<nav class="a-seg">${[['', 'ทั้งหมด'], ...Object.entries(STATUS_TH)].map(([k, t]) => `<a href="?status=${k}"${k === st ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+<form class="a-search" method="get" action="/admin/listings" role="search">
+  ${st ? `<input type="hidden" name="status" value="${esc(st)}">` : ''}
+  <input type="search" name="q" value="${esc(q)}" placeholder="ค้นหา: รหัส (MA012) ชื่อโครงการ สถานี ราคา ชื่อ/เบอร์เจ้าของ โน้ต…" data-live-search autocomplete="off">
+  <button class="a-btn a-btn-primary">ค้นหา</button>${q ? `<a class="a-btn" href="/admin/listings${st ? `?status=${esc(st)}` : ''}">ล้าง</a>` : ''}
+  <span class="a-muted small" data-live-count>${q ? `พบ ${results.length} รายการ` : 'เรียงตามรหัส MA001 → ล่าสุด'}</span>
+</form>
+<nav class="a-seg">${[['', 'ทั้งหมด'], ...Object.entries(STATUS_TH)].map(([k, t]) => `<a href="?status=${k}${q ? `&amp;q=${encodeURIComponent(q)}` : ''}"${k === st ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
 <div class="a-card a-flush"><table class="a-table a-list">
 <thead><tr><th></th><th>รหัส</th><th>ห้อง</th><th>ประเภท</th><th>ราคา</th><th>สถานี</th><th>สถานะ</th><th class="num">ดู 30 วัน</th><th class="num">ลีด</th><th></th></tr></thead><tbody>
 ${results.map((l) => {
   const img = parseImages(l.images)[0];
   const sst = stationBySlug(l.station);
-  return `<tr>
+  const hay = [l.code, l.title, l.project, sst?.name, sst?.th, l.floor, l.owner_name, l.owner_contact, l.owner_note, l.features, l.rent_price, l.sale_price].filter(Boolean).join(' ').toLowerCase();
+  return `<tr data-hay="${esc(hay)}">
   <td><a href="/admin/listings/${l.id}/cover" title="เลือกรูปปก">${img ? `<img class="thumb" src="${esc(img)}" alt="">` : '<span class="thumb thumb-empty"></span>'}</a></td>
   <td><b>${esc(l.code)}</b>${l.featured ? '<div class="small">★ แนะนำ</div>' : ''}${l.is_sample ? '<div class="small a-warn">ตัวอย่าง</div>' : ''}</td>
   <td><a href="/admin/listings/${l.id}">${esc(l.title)}</a><div class="small a-muted">${bedLabel(l.bedrooms)}${l.size_sqm ? ` · ${l.size_sqm} ตร.ม.` : ''}${l.owner_name ? ` · เจ้าของ: ${esc(l.owner_name)}` : ''}</div></td>
