@@ -27,7 +27,7 @@ STATION_OVERRIDE = {'MA046': 'thong-lo'}  # sheet left the station blank
 PROJECT = {
     'MA014': 'Quintara Ratchada 12', 'MA019': 'The Kris 7', 'MA035': 'Saranjai Mansion', 'MA046': 'Icon III',
     'MA068': 'Life One Wireless', 'MA097': 'Aspire Sukhumvit-Onnut', 'MA102': 'Supalai Park Ekkamai-Thonglor',
-    'MA103': 'Witthayu Complex', 'MA066': 'Noble BE19', 'MA060': 'Ashton Asoke', 'MA063': 'Culture Thonglor',
+    'MA103': 'Witthayu Complex', 'MA060': 'Ashton Asoke', 'MA063': 'Culture Thonglor',
     'MA057': 'Ivy Thonglor', 'MA007': 'Ivy Ampio', 'MA077': 'Hyde Sukhumvit 11', 'MA002': 'Ideo Rama 9 - Asoke',
     'MA003': 'Ideo Rama 9 - Asoke', 'MA008': 'Ideo Sukhumvit - Rama 4', 'MA090': 'Ideo Q Siam-Ratchathewi',
     'MA082': 'Ideo Q Sukhumvit 36', 'MA067': 'Keyne by Sansiri', 'MA043': 'COBE Ratchada-Rama 9',

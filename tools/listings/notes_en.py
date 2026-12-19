@@ -64,7 +64,6 @@ N = {
  'MA063': dict(hl=['Managed by Ascott, with one parking right.'], feat=['Parking'], terms='Minimum 12-month lease, 2 months deposit + 1 month in advance.'),
  'MA064': dict(hl=['Garden view, bathtub and a separate kitchen.'], feat=['Garden view', 'Bathtub', 'Separate kitchen'], view='garden view'),
  'MA065': dict(hl=['48 sqm on the 16th floor, next to Gateway Ekamai.']),
- 'MA066': dict(hl=['Sukhumvit 19, a short walk to BTS Asok.'], terms='Minimum 12-month lease.'),
  'MA067': dict(kind='Duplex', hl=['Duplex with a 6.24 m ceiling and one parking space.', 'Also for sale at 16,590,000 THB.'], feat=['Duplex', 'Parking', 'High ceiling']),
  'MA068': dict(hl=['Two corner units available: 17th floor in white tones and 29th floor in wood tones.'], feat=['Corner unit']),
  'MA069': dict(hl=['N Tower, east-facing, with one parking space.', 'Also for sale at 3,000,000 THB.'], feat=['Parking'], pets=False),
