@@ -11,10 +11,11 @@ const stationTag = (slug, walk) => {
 };
 
 // Area card picture: a city view of the neighbourhood with a station name sign in front.
-function areaMedia(st) {
+function areaMedia(st, photos = {}) {
   const en = st.name.replace(/\s*\(MRT\)$/, '');
   const long = st.th.length > 12 || en.length > 16;
-  return `<span class="area-media">${st.img ? `<img src="${st.img}" alt="${esc(en)} area, Bangkok" loading="lazy">` : ''}<span class="st-sign st-sign-${st.line}${long ? ' st-sign-long' : ''}" aria-hidden="true"><span class="st-sign-th" lang="th">${esc(st.th).replace('วัฒนธรรมแห่ง', 'วัฒนธรรม<br>แห่ง')}</span><span class="st-sign-en">${esc(en)}<i>${esc(st.code)}</i></span></span></span>`;
+  const src = st.img || photos[st.slug];
+  return `<span class="area-media">${src ? `<img src="${esc(src)}" alt="${esc(en)} area, Bangkok" loading="lazy">` : ''}<span class="st-sign st-sign-${st.line}${long ? ' st-sign-long' : ''}" aria-hidden="true"><span class="st-sign-th" lang="th">${esc(st.th).replace('วัฒนธรรมแห่ง', 'วัฒนธรรม<br>แห่ง')}</span><span class="st-sign-en">${esc(en)}<i>${esc(st.code)}</i></span></span></span>`;
 }
 
 // Photo slider for the condo page: swipe / arrows / keyboard / thumbnails, tap to view full screen.
@@ -37,8 +38,15 @@ function gallery(l, imgs) {
 
 export function priceHTML(l, compact = false) {
   const out = [];
-  if (l.deal === 'rent' || l.deal === 'both')
-    out.push(l.rent_price ? `<span class="price">฿${fmtTHB(l.rent_price)}<small>/month</small></span>` : `<span class="price price-na">Rent: price on request</span>`);
+  const shortM = l.rent_short_months || 6;
+  const hasShort = l.rent_short_price && l.rent_price && l.rent_short_price !== l.rent_price;
+  if (l.deal === 'rent' || l.deal === 'both') {
+    if (!l.rent_price) out.push(`<span class="price price-na">Rent: price on request</span>`);
+    else if (hasShort) {
+      out.push(`<span class="price price-term"><em>Long-term · 12 mo</em><span>฿${fmtTHB(l.rent_price)}<small>/${compact ? 'mo' : 'month'}</small></span></span>`);
+      out.push(`<span class="price price-term price-short"><em>Short-term · ${shortM} mo</em><span>฿${fmtTHB(l.rent_short_price)}<small>/${compact ? 'mo' : 'month'}</small></span></span>`);
+    } else out.push(`<span class="price">฿${fmtTHB(l.rent_price)}<small>/month</small></span>`);
+  }
   if (l.deal === 'sale' || l.deal === 'both')
     out.push(l.sale_price ? `<span class="price">฿${fmtTHB(l.sale_price)}<small>${compact ? '' : ' sale'}</small></span>` : `<span class="price price-na">Sale: price on request</span>`);
   return out.join('');
@@ -101,40 +109,55 @@ export function listingCard(l) {
 </article>`;
 }
 
-function lineMap(counts, deal) {
-  // BTS runs east along y=300; MRT runs north from the Asok/Sukhumvit interchange.
-  const bts = CORE_STATIONS.filter((s) => s.line === 'bts');
-  const mrt = CORE_STATIONS.filter((s) => s.line === 'mrt');
-  const MX = 200; // MRT x position
-  const bx = (i) => 320 + i * 140;
-  const my = (i) => 300 - i * 68;
+// Stations in the order they sit on each line (west/north → east/south).
+const BTS_ORDER = ['ari', 'phaya-thai', 'ratchathewi', 'chit-lom', 'phloen-chit', 'nana', 'asok', 'phrom-phong', 'thong-lo', 'ekkamai', 'phra-khanong', 'on-nut', 'bang-na'];
+const MRT_ORDER = ['sukhumvit-mrt', 'phetchaburi', 'phra-ram-9', 'thailand-cultural-centre', 'huai-khwang', 'sirindhorn'];
+
+// Stations that currently have listings (the map, cards and area lists follow the listings).
+export function activeStations(all = {}) {
+  const has = (slug) => (all[slug] || 0) > 0;
+  const bts = BTS_ORDER.filter((x) => has(x) || x === 'asok').map(stationBySlug).filter(Boolean);
+  const mrt = MRT_ORDER.filter((x) => has(x) || x === 'sukhumvit-mrt').map(stationBySlug).filter(Boolean);
+  const other = STATIONS.filter((x) => !BTS_ORDER.includes(x.slug) && !MRT_ORDER.includes(x.slug) && has(x.slug));
+  return { bts, mrt, other, list: [...bts, ...mrt, ...other].filter((x) => has(x.slug)) };
+}
+
+function lineMap(counts, deal, all) {
+  // BTS runs east along y=Y; the MRT Blue Line rises from the Asok / Sukhumvit interchange.
+  const { bts, mrt } = activeStations(all);
+  const Y = 300, STEP = 100, L = 70;
+  const bx = (i) => L + i * STEP;
+  const ai = Math.max(0, bts.findIndex((s) => s.slug === 'asok'));
+  const MX = bx(ai);
+  const my = (j) => Y - 78 - j * 58;
   const link = (s) => `/condos?deal=${deal}&amp;station=${s.slug}`;
   const cnt = (s) => counts[s.slug] || 0;
   const countTxt = (n) => (n ? `${n} condo${n > 1 ? 's' : ''}` : 'Ask us');
-  const stop = (s, x, y, pos) => {
+  const stop = (s, x, y, pos, lo) => {
     const c = LINES[s.line].color;
     const n = cnt(s);
     let lbl;
-    if (pos === 'below') lbl = `<text class="lm-count" x="${x}" y="${y - 28}" text-anchor="middle">${countTxt(n)}</text><text class="lm-name" x="${x}" y="${y + 44}" text-anchor="middle">${esc(s.name)}</text>`;
-    else if (pos === 'left') lbl = `<text class="lm-name" x="${x - 28}" y="${y + 2}" text-anchor="end">${esc(s.name)}</text><text class="lm-count" x="${x - 28}" y="${y + 24}" text-anchor="end">${countTxt(n)}</text>`;
-    else lbl = `<text class="lm-name" x="${x + 28}" y="${y + 2}">${esc(s.name)}</text><text class="lm-count" x="${x + 28}" y="${y + 24}">${countTxt(n)}</text>`;
-    return `<a href="${link(s)}" class="lm-stop" data-station="${s.slug}" aria-label="${esc(s.name)}: ${countTxt(n)}">
-      <circle class="lm-hit" cx="${x}" cy="${y}" r="34"/>
-      <circle class="lm-dot" cx="${x}" cy="${y}" r="13" stroke="${c}"/>
+    if (pos === 'below') { const d = lo ? 50 : 0; lbl = `<text class="lm-name" x="${x}" y="${y + 42 + d}" text-anchor="middle">${esc(s.name)}</text><text class="lm-count" x="${x}" y="${y + 62 + d}" text-anchor="middle">${countTxt(n)}</text>`; }
+    else lbl = `<text class="lm-name" x="${x + 26}" y="${y + 2}">${esc(s.name)}</text><text class="lm-count" x="${x + 26}" y="${y + 22}">${countTxt(n)}</text>`;
+    return `<a href="${link(s)}" class="lm-stop" data-station="${s.slug}" aria-label="Search ${esc(s.name)}: ${countTxt(n)}">
+      <circle class="lm-hit" cx="${x}" cy="${y}" r="30"/>
+      <circle class="lm-dot" cx="${x}" cy="${y}" r="12" stroke="${c}"/>
       ${lbl}</a>`;
   };
-  return `<figure class="linemap" aria-label="Rail map: choose a station">
-  <svg viewBox="0 60 1060 310" role="group">
-    <path d="M${bx(0)} 300 H${bx(bts.length - 1)}" stroke="${LINES.bts.color}" stroke-width="12" stroke-linecap="round"/>
-    <path d="M${MX} 300 V${my(mrt.length - 1)}" stroke="${LINES.mrt.color}" stroke-width="12" stroke-linecap="round"/>
-    <path d="M${MX + 18} 300 H${bx(0) - 18}" stroke="#16212E" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/>
-    <text class="lm-xfer" x="${(MX + bx(0)) / 2}" y="330" text-anchor="middle">walkway</text>
-    <text class="lm-line" x="${bx(bts.length - 1) + 14}" y="238" text-anchor="end" fill="${LINES.bts.color}">BTS Sukhumvit Line</text>
-    <text class="lm-line" x="${MX}" y="${my(mrt.length - 1) - 26}" text-anchor="middle" fill="${LINES.mrt.color}">MRT Blue Line</text>
-    ${bts.map((s, i) => stop(s, bx(i), 300, 'below')).join('')}
-    ${mrt.map((s, i) => stop(s, MX, my(i), i === 0 ? 'left' : 'right')).join('')}
+  const W = bx(bts.length - 1) + L;
+  const top = my(mrt.length - 1) - 50;
+  return `<figure class="linemap" aria-label="Rail map: choose a station to search">
+  <svg viewBox="0 ${top} ${W} ${Y + 130 - top}" role="group">
+    <path d="M${bx(0)} ${Y} H${bx(bts.length - 1)}" stroke="${LINES.bts.color}" stroke-width="11" stroke-linecap="round"/>
+    <path d="M${MX} ${my(0)} V${my(mrt.length - 1)}" stroke="${LINES.mrt.color}" stroke-width="11" stroke-linecap="round"/>
+    <path d="M${MX} ${Y - 16} V${my(0) + 16}" stroke="#16212E" stroke-width="4" stroke-dasharray="1 9" stroke-linecap="round"/>
+    <text class="lm-xfer" x="${MX - 10}" y="${(Y + my(0)) / 2 + 4}" text-anchor="end">walkway</text>
+    <text class="lm-line" x="${bx(bts.length - 1) + 14}" y="${Y - 26}" text-anchor="end" fill="${LINES.bts.color}">BTS Sukhumvit Line</text>
+    <text class="lm-line" x="${MX - 20}" y="${my(mrt.length - 1) + 5}" text-anchor="end" fill="${LINES.mrt.color}">MRT Blue Line</text>
+    ${bts.map((s, i) => stop(s, bx(i), Y, 'below', i % 2 === 1)).join('')}
+    ${mrt.map((s, j) => stop(s, MX, my(j), 'right')).join('')}
   </svg>
-  <figcaption class="visually-hidden">Stations served: ${CORE_STATIONS.map((s) => s.name).join(', ')}.</figcaption>
+  <figcaption class="visually-hidden">Stations with listings: ${[...bts, ...mrt].map((s) => s.name).join(', ')}.</figcaption>
 </figure>
 <div class="chips-map">
   <p class="chips-h"><i class="dot dot-bts"></i>BTS Sukhumvit Line</p>
@@ -207,28 +230,29 @@ const contactBand = (s, heading = 'Prefer to chat? We reply in English.') => `
 </section>`;
 
 // ---------- pages ----------
-export function homePage({ s, base, featured, counts, total }) {
+export function homePage({ s, base, featured, counts, total, all = {}, photos = {} }) {
+  const act = activeStations(all);
   const body = `
 <section class="hero">
   <div class="wrap">
     <div class="hero-copy">
       <h1 class="h1">${esc(s.hero_title)}</h1>
       <p class="lede">${esc(s.hero_sub)}</p>
-      <ul class="hero-proof"><li>English-speaking agent</li><li>${STATIONS.length} stations on the BTS &amp; MRT</li><li>Rent or buy, every budget</li></ul>
+      <ul class="hero-proof"><li>English-speaking agent</li><li>${act.list.length} stations on the BTS &amp; MRT</li><li>Rent or buy, every budget</li></ul>
     </div>
     <div class="hero-panel">
       <div class="deal-toggle" role="tablist" aria-label="Rent or buy">
         <button role="tab" aria-selected="true" data-deal="rent">Rent</button>
         <button role="tab" aria-selected="false" data-deal="sale">Buy</button>
-        <span class="hero-hint">Pick your station</span>
+        <span class="hero-hint">Search by station</span>
       </div>
-      <div data-linemap>${lineMap(counts, 'rent')}</div>
+      <div data-linemap>${lineMap(counts, 'rent', all)}</div>
       <form class="quick" action="/condos" method="get" data-search>
         <input type="hidden" name="deal" value="rent">
         <label><span>Bedrooms</span><select name="bed"><option value="">Any</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3+</option></select></label>
         <label><span>Max budget (THB)</span><input name="max" inputmode="numeric" placeholder="No limit"></label>
-        <label class="quick-q"><span>Building or keyword</span><input name="q" placeholder="e.g. pet friendly, bathtub"></label>
-        <button class="btn btn-ink" type="submit">Show ${total ? total + ' ' : ''}condos</button>
+        <label class="quick-q"><span>Search</span><input name="q" type="search" placeholder="Search building or keyword, e.g. Noble, pet friendly"></label>
+        <button class="btn btn-ink" type="submit"><svg class="ic-search" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>Search${total ? ` ${total} condos` : ''}</button>
       </form>
     </div>
   </div>
@@ -237,7 +261,7 @@ export function homePage({ s, base, featured, counts, total }) {
 <section class="sec">
   <div class="wrap">
     <div class="sec-head"><h2 class="h2">Available now</h2><a class="link" href="/condos?deal=rent">See all condos</a></div>
-    ${featured.length ? `<div class="grid">${featured.map(listingCard).join('')}</div>` : `<p class="empty">New listings are being added. Message us on WhatsApp and we’ll send you what’s available today.</p>`}
+    ${featured.length ? `<div class="marquee" data-marquee tabindex="0" aria-label="Available condos, scrolling. Hover or touch to pause."><div class="marquee-track" data-marquee-track>${featured.map(listingCard).join('')}</div></div>` : `<p class="empty">New listings are being added. Message us on WhatsApp and we’ll send you what’s available today.</p>`}
   </div>
 </section>
 
@@ -260,7 +284,7 @@ export function homePage({ s, base, featured, counts, total }) {
   <div class="wrap">
     <div class="sec-head"><h2 class="h2">Neighbourhoods we know well</h2><a class="link" href="/areas">All area guides</a></div>
     <div class="areas">
-      ${CORE_STATIONS.map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short}</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('')}
+      ${act.list.map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st, photos)}<span class="area-line">${LINES[st.line].short} · ${all[st.slug]} listing${all[st.slug] > 1 ? 's' : ''}</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('')}
     </div>
   </div>
 </section>
@@ -320,9 +344,9 @@ export function listingsPage({ s, base, listings, q, path }) {
       <label><span>Max price (THB)</span><input name="max" inputmode="numeric" value="${esc(q.max || '')}" placeholder="No limit"></label>
       <label><span>Walk to station</span><select name="walk"><option value="">Any</option><option value="5"${sel(q.walk, '5')}>Up to 5 min</option><option value="10"${sel(q.walk, '10')}>Up to 10 min</option></select></label>
       <label class="chk"><input type="checkbox" name="pets" value="1"${q.pets ? ' checked' : ''}> Pets allowed</label>
-      <label class="f-q"><span>Keyword</span><input name="q" value="${esc(q.q || '')}" placeholder="Building, bathtub, high floor…"></label>
+      <label class="f-q"><span>Search</span><input name="q" type="search" value="${esc(q.q || '')}" placeholder="Search building, bathtub, high floor…"></label>
       <label><span>Sort</span><select name="sort"><option value="new">Newest</option><option value="price_asc"${sel(q.sort, 'price_asc')}>Price: low to high</option><option value="price_desc"${sel(q.sort, 'price_desc')}>Price: high to low</option><option value="walk"${sel(q.sort, 'walk')}>Closest to station</option></select></label>
-      <button class="btn btn-ink" type="submit">Update results</button>
+      <button class="btn btn-ink" type="submit">Search</button>
     </form>
     ${listings.length ? `<div class="grid">${listings.map(listingCard).join('')}</div>` : `
     <div class="empty-box">
@@ -353,6 +377,8 @@ export function listingPage({ s, base, l, similar }) {
     ['Bedrooms', bedLabel(l.bedrooms)],
     ['Bathrooms', l.bathrooms || ''],
     ['Size', l.size_sqm ? `${l.size_sqm} sqm` : ''],
+    ['Long-term lease (12 months)', l.rent_short_price && l.rent_price ? `฿${fmtTHB(l.rent_price)} / month` : ''],
+    ['Short-term lease', l.rent_short_price && l.rent_price ? `฿${fmtTHB(l.rent_short_price)} / month (${l.rent_short_months || 6} months)` : ''],
     ['Rent per sqm', l.size_sqm && l.rent_price ? `฿${fmtTHB(Math.round(l.rent_price / l.size_sqm))} / month` : ''],
     ['Price per sqm', l.size_sqm && l.sale_price ? `฿${fmtTHB(Math.round(l.sale_price / l.size_sqm))}` : ''],
     ['Floor', l.floor],
@@ -472,24 +498,26 @@ ${contactBand(s, `Looking near ${st.name}? Message us.`)}`;
   });
 }
 
-export function areasPage({ s, base, counts }) {
-  const group = (line, minor = false) => STATIONS.filter((x) => (line ? x.line === line : true) && !!x.minor === minor).map((st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st)}<span class="area-line">${LINES[st.line].short} · ${counts[st.slug] || 0} listings</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`).join('');
+export function areasPage({ s, base, counts, photos = {} }) {
+  const act = activeStations(counts);
+  const card = (st) => `<a class="area area-${st.line} area-photo" href="/area/${st.slug}">${areaMedia(st, photos)}<span class="area-line">${LINES[st.line].short} · ${counts[st.slug] || 0} listing${(counts[st.slug] || 0) === 1 ? '' : 's'}</span><h3>${esc(st.name)}</h3><p>${esc(st.lead)}</p></a>`;
+  const bts = act.bts.filter((x) => counts[x.slug]);
+  const mrt = act.mrt.filter((x) => counts[x.slug]);
+  const rest = STATIONS.filter((x) => !counts[x.slug]);
   const body = `
 <section class="page-head"><div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Areas</span></nav>
   <h1 class="h1 h1-sm">Bangkok area guides by station</h1>
-  <p class="lede">We work one stretch of rail and know it well. Pick a station to see what living there is like and what’s available.</p>
+  <p class="lede">Pick a station to see what living there is like and every condo we have near it right now.</p>
 </div></section>
 <section class="sec sec-tight"><div class="wrap">
-  <h2 class="h3 line-h"><i class="dot dot-bts"></i>BTS Sukhumvit Line, Asok to On Nut</h2>
-  <div class="areas">${group('bts')}</div>
-  <h2 class="h3 line-h"><i class="dot dot-mrt"></i>MRT Blue Line, Sukhumvit to Thailand Cultural Centre</h2>
-  <div class="areas">${group('mrt')}</div>
-  <h2 class="h3 line-h">More areas with our listings</h2>
-  <div class="areas">${group(null, true)}</div>
+  ${bts.length ? `<h2 class="h3 line-h"><i class="dot dot-bts"></i>BTS Sukhumvit Line</h2><div class="areas">${bts.map(card).join('')}</div>` : ''}
+  ${mrt.length ? `<h2 class="h3 line-h"><i class="dot dot-mrt"></i>MRT Blue Line</h2><div class="areas">${mrt.map(card).join('')}</div>` : ''}
+  ${act.other.length ? `<h2 class="h3 line-h">Airport Rail Link</h2><div class="areas">${act.other.map(card).join('')}</div>` : ''}
+  ${rest.length ? `<h2 class="h3 line-h">Other areas we cover (ask us)</h2><div class="areas">${rest.map(card).join('')}</div>` : ''}
 </div></section>
 ${contactBand(s)}`;
-  return layout({ s, base, path: '/areas', title: 'Bangkok area guides for expats – BTS & MRT stations', description: 'Where to live in Bangkok near the BTS and MRT: Asok, Phrom Phong, Thong Lo, Ekkamai, Phra Khanong, On Nut, Phetchaburi, Rama 9 and Thailand Cultural Centre.', body, schemas: [breadcrumbSchema(base, [{ name: 'Home', path: '/' }, { name: 'Areas', path: '/areas' }])] });
+  return layout({ s, base, path: '/areas', title: 'Bangkok area guides for expats – BTS & MRT stations', description: `Where to live in Bangkok near the BTS and MRT: ${act.list.map((x) => x.name).join(', ')}.`, body, schemas: [breadcrumbSchema(base, [{ name: 'Home', path: '/' }, { name: 'Areas', path: '/areas' }])] });
 }
 
 export function ownersPage({ s, base }) {

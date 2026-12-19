@@ -178,15 +178,15 @@ ${results.map((l) => {
   const img = parseImages(l.images)[0];
   const sst = stationBySlug(l.station);
   return `<tr>
-  <td>${img ? `<img class="thumb" src="${esc(img)}" alt="">` : '<span class="thumb thumb-empty"></span>'}</td>
+  <td><a href="/admin/listings/${l.id}/cover" title="เลือกรูปปก">${img ? `<img class="thumb" src="${esc(img)}" alt="">` : '<span class="thumb thumb-empty"></span>'}</a></td>
   <td><b>${esc(l.code)}</b>${l.featured ? '<div class="small">★ แนะนำ</div>' : ''}${l.is_sample ? '<div class="small a-warn">ตัวอย่าง</div>' : ''}</td>
   <td><a href="/admin/listings/${l.id}">${esc(l.title)}</a><div class="small a-muted">${bedLabel(l.bedrooms)}${l.size_sqm ? ` · ${l.size_sqm} ตร.ม.` : ''}${l.owner_name ? ` · เจ้าของ: ${esc(l.owner_name)}` : ''}</div></td>
   <td>${DEAL_TH[l.deal]}</td>
-  <td class="small">${l.rent_price ? `฿${fmtTHB(l.rent_price)}/ด.` : ''}${l.rent_price && l.sale_price ? '<br>' : ''}${l.sale_price ? `฿${fmtTHB(l.sale_price)}` : ''}${!l.rent_price && !l.sale_price ? '<span class="a-warn">ยังไม่ใส่ราคา</span>' : ''}</td>
+  <td class="small">${l.rent_price ? `฿${fmtTHB(l.rent_price)}/ด.` : ''}${l.rent_short_price ? `<br>฿${fmtTHB(l.rent_short_price)}/ด. (${l.rent_short_months || 6} ด.)` : ''}${l.rent_price && l.sale_price ? '<br>' : ''}${l.sale_price ? `฿${fmtTHB(l.sale_price)}` : ''}${!l.rent_price && !l.sale_price ? '<span class="a-warn">ยังไม่ใส่ราคา</span>' : ''}</td>
   <td class="small">${sst ? `${LINES[sst.line].short} ${esc(sst.name)}` : ''}</td>
   <td><span class="pill pill-${l.status}">${STATUS_TH[l.status] || l.status}</span></td>
   <td class="num">${l.views}</td><td class="num">${l.leads}</td>
-  <td class="row-actions"><a href="/condo/${esc(l.slug)}" target="_blank">ดู</a><a href="/admin/listings/${l.id}">แก้ไข</a></td></tr>`;
+  <td class="row-actions"><a href="/condo/${esc(l.slug)}" target="_blank">ดู</a><a href="/admin/listings/${l.id}">แก้ไข</a><a href="/admin/listings/${l.id}/cover">รูปปก</a><form method="post" action="/admin/listings/${l.id}/featured" class="inline"><button class="a-link" title="แสดงก่อนในแถบห้องว่างหน้าแรก">${l.featured ? '★ เอาออกจากหน้าแรก' : '☆ ขึ้นหน้าแรก'}</button></form></td></tr>`;
 }).join('') || '<tr><td colspan="10" class="a-muted">ยังไม่มีลิสติ้ง กด “เพิ่มลิสติ้ง” เพื่อเริ่ม</td></tr>'}
 </tbody></table></div>`;
   return shell({ title: 'ลิสติ้ง', active: 'listings', body, flash });
@@ -209,12 +209,17 @@ function listingForm(l, code) {
 <div class="a-grid-form">
 <section class="a-card">
   <h2>ข้อมูลที่แสดงบนเว็บ (ภาษาอังกฤษ)</h2>
-  <label>หัวข้อ (Title)<input name="title" required value="${v('title')}" placeholder="1-bed condo near BTS Thong Lo"></label>
+  <label>หัวข้อ (Title) <span class="a-muted small">ใส่ชื่อโครงการอย่างเดียว</span><input name="title" required value="${v('title')}" placeholder="Noble Form Thonglor"></label>
   <label>ชื่อโครงการ (Project)<input name="project" value="${v('project')}" placeholder="ชื่อคอนโด"></label>
   <div class="a-row3">
     <label>ประเภท<select name="deal"><option value="rent"${sel(l?.deal, 'rent')}>เช่า</option><option value="sale"${sel(l?.deal, 'sale')}>ขาย</option><option value="both"${sel(l?.deal, 'both')}>เช่าและขาย</option></select></label>
     <label>ค่าเช่า/เดือน (บาท)<input name="rent_price" inputmode="numeric" value="${v('rent_price')}"></label>
     <label>ราคาขาย (บาท)<input name="sale_price" inputmode="numeric" value="${v('sale_price')}"></label>
+  </div>
+  <div class="a-row3">
+    <label>ค่าเช่าระยะสั้น/เดือน (บาท)<input name="rent_short_price" inputmode="numeric" value="${v('rent_short_price')}" placeholder="เว้นว่างถ้าไม่มี"></label>
+    <label>สัญญาระยะสั้น (เดือน)<input name="rent_short_months" inputmode="numeric" value="${v('rent_short_months')}" placeholder="6"></label>
+    <p class="a-muted small a-hint">ค่าเช่า/เดือนช่องบน = สัญญาระยะยาว (ปกติ 12 เดือน) เว็บจะแสดงทั้งสองราคาเมื่อกรอกครบ</p>
   </div>
   <div class="a-row3">
     <label>สถานีใกล้สุด<select name="station" required><option value="">เลือก</option>${STATIONS.map((s) => `<option value="${s.slug}"${sel(l?.station, s.slug)}>${LINES[s.line].short} ${esc(s.name)}</option>`).join('')}</select></label>
@@ -233,10 +238,10 @@ function listingForm(l, code) {
 </section>
 <section class="a-card">
   <h2>รูปภาพ</h2>
-  <p class="a-muted small">รูปแรกคือรูปปก ใส่ลิงก์รูปทีละบรรทัด หรืออัปโหลดจากเครื่อง</p>
+  <p class="a-muted small">รูปแรกคือรูปปก · กดที่รูปด้านล่างเพื่อตั้งเป็นปก ลูกศรเพื่อเลื่อนลำดับ × เพื่อเอาออก แล้วกดบันทึก</p>
   <div class="a-upload"><input type="file" id="upload" accept="image/*" multiple><span class="a-muted small" id="upload-msg"></span></div>
   <textarea name="images" rows="6" id="images-field" placeholder="https://…">${esc(imgs.join('\n'))}</textarea>
-  <div class="thumbs" id="thumbs">${imgs.map((i) => `<img src="${esc(i)}" alt="">`).join('')}</div>
+  <div class="thumbs thumbs-pick" id="thumbs"></div>
   <h2>แผนที่</h2>
   <label>คำค้นใน Google Maps<input name="map_query" value="${v('map_query')}" placeholder="ชื่อคอนโด Bangkok"></label>
   <div class="a-row2"><label>Latitude<input name="lat" value="${v('lat')}"></label><label>Longitude<input name="lng" value="${v('lng')}"></label></div>
@@ -265,7 +270,7 @@ async function saveListing(req, env) {
   const data = {
     title: String(f.title || '').trim().slice(0, 140), project: String(f.project || '').trim() || null,
     deal: ['rent', 'sale', 'both'].includes(f.deal) ? f.deal : 'rent',
-    rent_price: int(f.rent_price), sale_price: int(f.sale_price), station: stationBySlug(f.station) ? f.station : null,
+    rent_price: int(f.rent_price), rent_short_price: int(f.rent_short_price), rent_short_months: int(f.rent_short_months) || (int(f.rent_short_price) ? 6 : null), sale_price: int(f.sale_price), station: stationBySlug(f.station) ? f.station : null,
     walk_min: int(f.walk_min), bedrooms: f.bedrooms === '' ? null : int(f.bedrooms) ?? 1, bathrooms: int(f.bathrooms), size_sqm: num(f.size_sqm),
     floor: String(f.floor || '').trim() || null, furnished: f.furnished || null, pets: f.pets ? 1 : 0,
     features: String(f.features || '').trim() || null, description: String(f.description || '').trim() || null,
@@ -292,10 +297,18 @@ async function saveListing(req, env) {
   return redirect(`/admin/listings?saved=${code}`);
 }
 
+function coverPage(l) {
+  const imgs = parseImages(l.images);
+  return `<header class="a-head"><h1>เลือกรูปปก ${esc(l.code)} <small>${esc(l.title)}</small></h1><div><a class="a-btn" href="/admin/listings/${l.id}">แก้ไขลิสติ้ง</a> <a class="a-btn" href="/condo/${esc(l.slug)}" target="_blank">ดูบนเว็บ ↗</a></div></header>
+<p class="a-muted">กดรูปที่ต้องการให้เป็นรูปปก (รูปแรกบนการ์ดและหน้าห้อง) ระบบบันทึกทันที</p>
+${imgs.length ? `<div class="cover-grid">${imgs.map((src, i) => `<form method="post" action="/admin/listings/${l.id}/cover"><input type="hidden" name="img" value="${esc(src)}"><button class="cover-opt${i === 0 ? ' is-cover' : ''}" ${i === 0 ? 'disabled' : ''}><img src="${esc(src)}" alt="" loading="lazy"><span>${i === 0 ? '★ รูปปกปัจจุบัน' : 'ตั้งเป็นรูปปก'}</span></button></form>`).join('')}</div>` : '<p class="a-card">ลิสติ้งนี้ยังไม่มีรูป</p>'}
+<p><a class="a-btn" href="/admin/listings">← กลับไปหน้าลิสติ้ง</a></p>`;
+}
+
 // Bulk upsert from the owner sheet (used by the listing-import workflow).
 // Body: { items: [{ code, title, description, ... , images: [...] }] }
 // New codes are inserted; existing codes keep their slug, featured flag and any photos uploaded in Admin.
-const BULK_KEYS = ['title', 'project', 'deal', 'rent_price', 'sale_price', 'station', 'walk_min', 'bedrooms', 'bathrooms', 'size_sqm', 'floor', 'furnished', 'pets', 'features', 'description', 'map_query', 'owner_name', 'owner_contact', 'owner_note', 'available_from', 'status'];
+const BULK_KEYS = ['title', 'project', 'deal', 'rent_price', 'rent_short_price', 'rent_short_months', 'sale_price', 'station', 'walk_min', 'bedrooms', 'bathrooms', 'size_sqm', 'floor', 'furnished', 'pets', 'features', 'description', 'map_query', 'owner_name', 'owner_contact', 'owner_note', 'available_from', 'status'];
 async function bulkUpsert(req, env) {
   const body = await req.json().catch(() => null);
   if (!body || !Array.isArray(body.items)) return json({ error: 'items[] required' }, 400);
@@ -489,6 +502,33 @@ export async function handleAdmin(req, env, ctx, { url, path, base }) {
   if (path === '/admin/listings/new') return html(shell({ title: 'เพิ่มลิสติ้ง', active: 'listings', body: listingForm(null, await nextCode(env)) }), 200, noStore);
   if (path === '/admin/listings/save' && req.method === 'POST') return saveListing(req, env);
   if (path === '/admin/api/bulk' && req.method === 'POST') return bulkUpsert(req, env);
+  if (path === '/admin/api/delete-all-listings' && req.method === 'POST') {
+    const body = await req.json().catch(() => ({}));
+    if (body.confirm !== 'DELETE ALL') return json({ error: 'confirm required' }, 400);
+    const r = await env.DB.prepare('DELETE FROM listings').run();
+    return json({ ok: true, deleted: r.meta?.changes ?? null });
+  }
+  if ((m = path.match(/^\/admin\/listings\/(\d+)\/featured$/)) && req.method === 'POST') {
+    await env.DB.prepare('UPDATE listings SET featured = 1 - COALESCE(featured, 0), updated_at = ? WHERE id = ?').bind(nowISO(), m[1]).run();
+    const back = req.headers.get('referer') ? new URL(req.headers.get('referer')) : null;
+    return redirect(back && back.pathname === '/admin/listings' ? back.pathname + back.search : '/admin/listings');
+  }
+  if ((m = path.match(/^\/admin\/listings\/(\d+)\/cover$/)) && req.method === 'POST') {
+    const f = await req.formData();
+    const pick = String(f.get('img') || '');
+    const cur = await env.DB.prepare('SELECT images FROM listings WHERE id = ?').bind(m[1]).first();
+    if (cur) {
+      const imgs = parseImages(cur.images);
+      const i = imgs.indexOf(pick);
+      if (i > 0) { imgs.splice(i, 1); imgs.unshift(pick); await env.DB.prepare('UPDATE listings SET images = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(imgs), nowISO(), m[1]).run(); }
+    }
+    return redirect(`/admin/listings/${m[1]}/cover?saved=1`);
+  }
+  if ((m = path.match(/^\/admin\/listings\/(\d+)\/cover$/))) {
+    const l = await env.DB.prepare('SELECT id, code, title, slug, images FROM listings WHERE id = ?').bind(m[1]).first();
+    if (!l) return redirect('/admin/listings');
+    return html(shell({ title: `รูปปก ${l.code}`, active: 'listings', body: coverPage(l), flash }), 200, noStore);
+  }
   if (path === '/admin/listings/delete-samples' && req.method === 'POST') { await env.DB.prepare('DELETE FROM listings WHERE is_sample = 1').run(); return redirect('/admin/listings?deleted=1'); }
   if ((m = path.match(/^\/admin\/listings\/(\d+)\/delete$/)) && req.method === 'POST') { await env.DB.prepare('DELETE FROM listings WHERE id = ?').bind(m[1]).run(); return redirect('/admin/listings?deleted=1'); }
   if ((m = path.match(/^\/admin\/listings\/(\d+)$/))) {

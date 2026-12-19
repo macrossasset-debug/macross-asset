@@ -130,3 +130,23 @@ code { background: #EEF1F3; padding: 1px 6px; border-radius: 4px; }
 .rev-row input, .rev-row textarea { font: 14px 'IBM Plex Sans Thai', sans-serif; padding: 8px 10px; border: 1px solid #CBD3D9; border-radius: 8px; }
 .a-steps { margin: 0 0 16px; padding-left: 20px; }
 @media (max-width: 860px) { .rev-row { grid-template-columns: 1fr; } .a-brand img { width: 120px; } }
+
+/* cover picker */
+.thumbs-pick .tp { margin: 0; position: relative; width: 112px; }
+.thumbs-pick .tp img { width: 112px; height: 84px; cursor: pointer; display: block; border: 2px solid transparent; }
+.thumbs-pick .tp-cover img { border-color: #C9A24B; }
+.thumbs-pick figcaption { display: flex; gap: 4px; align-items: center; justify-content: flex-end; margin-top: 3px; font-size: 12px; }
+.thumbs-pick figcaption span { margin-right: auto; color: #8a6d1f; font-weight: 600; }
+.thumbs-pick figcaption button { border: 1px solid #d5dbe1; background: #fff; border-radius: 5px; width: 24px; height: 22px; line-height: 1; cursor: pointer; }
+.cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin: 14px 0 22px; }
+.cover-grid form { margin: 0; }
+.cover-opt { display: block; width: 100%; padding: 0; border: 3px solid transparent; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; text-align: left; }
+.cover-opt img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+.cover-opt span { display: block; padding: 7px 10px; font-size: 13px; }
+.cover-opt:hover { border-color: #16212E; }
+.cover-opt.is-cover { border-color: #C9A24B; cursor: default; }
+.cover-opt.is-cover span { color: #8a6d1f; font-weight: 600; }
+form.inline { display: inline; margin: 0; }
+.a-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.a-hint { align-self: end; margin: 0 0 10px; }
+.row-actions form.inline { margin-left: 10px; } .row-actions .a-link { font-size: 13px; }

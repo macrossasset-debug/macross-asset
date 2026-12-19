@@ -29,6 +29,13 @@ async function ensureSchema(env) {
   } catch {
     await env.DB.prepare('ALTER TABLE listings ADD COLUMN available_from TEXT').run();
   }
+  // short-term lease price (e.g. 6 months) next to the long-term rent_price
+  try {
+    await env.DB.prepare('SELECT rent_short_price, rent_short_months FROM listings LIMIT 1').first();
+  } catch {
+    try { await env.DB.prepare('ALTER TABLE listings ADD COLUMN rent_short_price INTEGER').run(); } catch {}
+    try { await env.DB.prepare('ALTER TABLE listings ADD COLUMN rent_short_months INTEGER').run(); } catch {}
+  }
   schemaReady = true;
 }
 
@@ -67,6 +74,17 @@ export async function queryListings(env, q = {}, limit = 60) {
   const sql = `SELECT * FROM listings WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${limit}`;
   const { results } = await env.DB.prepare(sql).bind(...args).all();
   return results;
+}
+
+// Any-deal listing count per station, plus one cover photo per station (used where a station has no area photo).
+async function stationOverview(env) {
+  const { results } = await env.DB.prepare(`SELECT station, images, featured FROM listings WHERE status IN ${PUBLIC_STATUSES} AND station IS NOT NULL ORDER BY featured DESC, created_at DESC`).all();
+  const all = {}, photos = {};
+  for (const r of results) {
+    all[r.station] = (all[r.station] || 0) + 1;
+    if (!photos[r.station]) { try { const i = JSON.parse(r.images || '[]'); if (i[0]) photos[r.station] = i[0]; } catch {} }
+  }
+  return { all, photos };
 }
 
 async function stationCounts(env, deal) {
@@ -257,13 +275,15 @@ const worker = {
     // ----- Pages -----
     const cache = { 'cache-control': 'public, max-age=60' };
     if (path === '/') {
-      const [featured, counts, totalRow] = await Promise.all([
-        queryListings(env, { featured: 1 }, 6).then((r) => (r.length ? r : queryListings(env, {}, 6))),
+      const [featured, counts, totalRow, ov] = await Promise.all([
+        // the scrolling "Available now" strip: featured first, then the newest, only rooms with a photo
+        env.DB.prepare(`SELECT * FROM listings WHERE status = 'available' AND images IS NOT NULL AND images != '[]' ORDER BY featured DESC, created_at DESC, code ASC LIMIT 40`).all().then((r) => r.results),
         stationCounts(env, 'rent'),
         env.DB.prepare(`SELECT COUNT(*) n FROM listings WHERE status IN ${PUBLIC_STATUSES} AND deal IN ('rent','both')`).first(),
+        stationOverview(env),
       ]);
       const saleCounts = await stationCounts(env, 'sale');
-      const page = P.homePage({ s, base, featured, counts, total: totalRow?.n || 0 });
+      const page = P.homePage({ s, base, featured, counts, total: totalRow?.n || 0, all: ov.all, photos: ov.photos });
       return html(page.replace('data-linemap>', `data-linemap data-counts='${JSON.stringify({ rent: counts, sale: saleCounts })}'>`), 200, cache);
     }
     if (path === '/condos' || path === '/rent' || path === '/buy') {
@@ -296,11 +316,12 @@ const worker = {
         saleMin: sp.length ? Math.min(...sp) : 0, saleMax: sp.length ? Math.max(...sp) : 0,
         updated: new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
       };
-      return html(P.areaPage({ s, base, st, area, rent, sale, stats }), 200, cache);
+      const cover = st.img ? null : [...rent, ...sale].map((x) => { try { return JSON.parse(x.images || '[]')[0]; } catch { return null; } }).find(Boolean);
+      return html(P.areaPage({ s, base, st: cover ? { ...st, img: cover } : st, area, rent, sale, stats }), 200, cache);
     }
     if (path === '/areas') {
-      const { results } = await env.DB.prepare(`SELECT station, COUNT(*) n FROM listings WHERE status IN ${PUBLIC_STATUSES} GROUP BY station`).all();
-      return html(P.areasPage({ s, base, counts: Object.fromEntries(results.map((r) => [r.station, r.n])) }), 200, cache);
+      const ov = await stationOverview(env);
+      return html(P.areasPage({ s, base, counts: ov.all, photos: ov.photos }), 200, cache);
     }
     if (path === '/list-your-condo' || path === '/owners') return html(P.ownersPage({ s, base }), 200, cache);
     if (path === '/faq') return html(P.faqPage({ s, base }), 200, cache);

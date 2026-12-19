@@ -153,6 +153,40 @@
     });
   }
 
+  // ---- "Available now": slow auto-scroll, loops, pauses on hover / touch / focus; manual scroll still works ----
+  document.querySelectorAll('[data-marquee]').forEach(function (box) {
+    var track = box.querySelector('[data-marquee-track]');
+    if (!track || track.children.length < 2) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // duplicate the cards once so the strip can loop without a jump
+    Array.prototype.slice.call(track.children).forEach(function (c) {
+      var d = c.cloneNode(true); d.setAttribute('aria-hidden', 'true');
+      d.querySelectorAll('a,button').forEach(function (x) { x.setAttribute('tabindex', '-1'); });
+      track.appendChild(d);
+    });
+    if (reduce) return;
+    var paused = false, resumeAt = 0, last = 0, pos = box.scrollLeft, SPEED = 38; // px per second
+    function hold(ms) { resumeAt = Date.now() + (ms || 0); }
+    box.addEventListener('mouseenter', function () { paused = true; });
+    box.addEventListener('mouseleave', function () { paused = false; pos = box.scrollLeft; });
+    box.addEventListener('focusin', function () { paused = true; });
+    box.addEventListener('focusout', function () { paused = false; pos = box.scrollLeft; });
+    box.addEventListener('touchstart', function () { hold(4000); }, { passive: true });
+    box.addEventListener('wheel', function () { hold(2500); }, { passive: true });
+    box.addEventListener('scroll', function () { if (Date.now() < resumeAt) pos = box.scrollLeft; }, { passive: true });
+    function step(t) {
+      var dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
+      var half = track.scrollWidth / 2;
+      if (!paused && Date.now() >= resumeAt && !document.hidden) {
+        pos += SPEED * dt;
+        if (pos >= half) pos -= half;
+        box.scrollLeft = pos;
+      } else if (box.scrollLeft >= half) { box.scrollLeft -= half; pos = box.scrollLeft; }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+
   // ---- shortlist (saved in this browser only) ----
   var SL_KEY = 'ma_shortlist';
   function slGet() { try { return JSON.parse(get(ls, SL_KEY) || '[]'); } catch (e) { return []; } }

@@ -128,7 +128,12 @@ def build(rows, photos):
         deal_word = {'rent': 'Rent', 'sale': 'Sale', 'both': 'Rent or Sale'}[deal]
         line, sname = (STATION[st][0], STATION[st][1]) if st else (None, None)
         near = f' near {line} {sname}' if st else (' near Bangkok Hospital' if code == 'MA015' else '')
-        title = f"{bed_phrase + ' ' if bed_phrase else ''}{unit} for {deal_word} at {project}{near}"
+        title = project  # site title = project name only (Dec 2026)
+        # short-term lease price, e.g. "1 ปี 47,000 / 6 เดือน 50,000" or "6 เดือน 17,500"
+        short_p = short_m = None
+        sm = re.search(r'(\d+)\s*เดือน\s*([\d,]{4,})', r['สัญญา/เงินประกัน'] or '')
+        if sm and deal != 'sale' and int(sm.group(1)) < 12:
+            short_m, short_p = int(sm.group(1)), int(sm.group(2).replace(',', ''))
 
         # ---- description (English, answer-first) ----
         furnished = note.get('furn') or ('Fully furnished' if code in FURNISHED else None)
@@ -192,6 +197,7 @@ def build(rows, photos):
         items.append({
             'code': code, 'title': title, 'project': project, 'deal': deal,
             'rent_price': int(rent) if rent else None, 'sale_price': int(sale) if sale else None,
+            'rent_short_price': short_p, 'rent_short_months': short_m,
             'station': st, 'walk_min': walk, 'bedrooms': beds, 'bathrooms': baths,
             'size_sqm': size, 'floor': floor, 'furnished': furnished, 'pets': 1 if pets else 0,
             'features': ', '.join(feats) or None, 'description': description,

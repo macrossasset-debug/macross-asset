@@ -38,14 +38,28 @@
 
   // image upload + live thumbnails
   var field = document.getElementById('images-field'), thumbs = document.getElementById('thumbs');
+  // thumbnails: click a photo to make it the cover, arrows to reorder, × to remove (then press Save)
+  function list() { return field.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); }
+  function setList(a) { field.value = a.join('\n'); renderThumbs(); }
+  function btn(txt, title, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = title; b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); }); return b; }
   function renderThumbs() {
     if (!field || !thumbs) return;
     thumbs.innerHTML = '';
-    field.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (src) {
-      var i = document.createElement('img'); i.src = src; i.alt = ''; thumbs.appendChild(i);
+    list().forEach(function (src, i, a) {
+      var fig = document.createElement('figure'); fig.className = 'tp' + (i === 0 ? ' tp-cover' : '');
+      var img = document.createElement('img'); img.src = src; img.alt = ''; img.loading = 'lazy';
+      img.title = i === 0 ? 'รูปปก' : 'กดเพื่อตั้งเป็นรูปปก';
+      img.addEventListener('click', function () { var b = list(); b.splice(i, 1); b.unshift(src); setList(b); });
+      fig.appendChild(img);
+      var cap = document.createElement('figcaption');
+      if (i === 0) { var t = document.createElement('span'); t.textContent = '★ ปก'; cap.appendChild(t); }
+      if (i > 0) cap.appendChild(btn('‹', 'เลื่อนไปข้างหน้า', function () { var b = list(); b.splice(i - 1, 0, b.splice(i, 1)[0]); setList(b); }));
+      if (i < a.length - 1) cap.appendChild(btn('›', 'เลื่อนไปข้างหลัง', function () { var b = list(); b.splice(i + 1, 0, b.splice(i, 1)[0]); setList(b); }));
+      cap.appendChild(btn('×', 'เอารูปนี้ออก', function () { var b = list(); b.splice(i, 1); setList(b); }));
+      fig.appendChild(cap); thumbs.appendChild(fig);
     });
   }
-  if (field) field.addEventListener('input', renderThumbs);
+  if (field) { field.addEventListener('input', renderThumbs); renderThumbs(); }
   var up = document.getElementById('upload'), msg = document.getElementById('upload-msg');
   if (up) up.addEventListener('change', async function () {
     var files = Array.from(up.files || []);

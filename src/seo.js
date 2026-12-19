@@ -131,7 +131,7 @@ export function listingSummary(l) {
   if (l.project && !/^\[/.test(l.project)) parts[0] += ` at ${l.project}`;
   if (st) parts.push(`${l.walk_min ? `${l.walk_min} min walk to` : 'near'} ${LINES[st.line].short} ${st.name}`);
   const price = [];
-  if ((l.deal === 'rent' || l.deal === 'both')) price.push(l.rent_price ? `for rent at ${Number(l.rent_price).toLocaleString('en-US')} THB/month` : 'for rent');
+  if ((l.deal === 'rent' || l.deal === 'both')) price.push(l.rent_price ? `for rent at ${Number(l.rent_price).toLocaleString('en-US')} THB/month${l.rent_short_price && l.rent_short_price !== l.rent_price ? ` on a 12-month lease (${Number(l.rent_short_price).toLocaleString('en-US')} THB/month for ${l.rent_short_months || 6} months)` : ''}` : 'for rent');
   if ((l.deal === 'sale' || l.deal === 'both')) price.push(l.sale_price ? `for sale at ${Number(l.sale_price).toLocaleString('en-US')} THB` : 'for sale');
   return `${parts.join(', ')}, ${price.join(' or ')}. ${l.furnished || ''}${l.pets ? ', pet friendly' : ''}. Listing ${l.code}.`
     .replace(/\s+\./g, '.').replace(/\.\./g, '.');

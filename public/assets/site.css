@@ -474,3 +474,23 @@ textarea { resize: vertical; }
 .plate-arl .plate-line i { border-color: #B5122A; }
 .st-sign-arl { background: #3A1420; }
 .st-sign-arl .st-sign-en i { box-shadow: inset 0 0 0 2px #E05468; }
+
+/* ---- v3: scrolling "Available now" strip ---- */
+.marquee { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0; padding: 4px 0 10px; mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
+.marquee::-webkit-scrollbar { display: none; }
+.marquee:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.marquee-track { display: flex; gap: 22px; width: max-content; }
+.marquee-track > .card { flex: 0 0 300px; width: 300px; }
+
+@media (max-width: 560px) { .marquee-track > .card { flex-basis: 260px; width: 260px; } }
+
+/* ---- v3: long-term / short-term rent ---- */
+.price-term { display: flex; flex-direction: column; font-size: 1.15rem; }
+.price-term em { font: 600 11.5px/1.3 var(--body); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.price-short { color: var(--ink-2); }
+.side-price .price-term { font-size: 1.45rem; margin-bottom: 6px; }
+.side-price .price-term em { font-size: 12.5px; }
+
+/* ---- v3: search button ---- */
+.quick .btn, .filters .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.ic-search { width: 18px; height: 18px; }

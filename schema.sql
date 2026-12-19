@@ -6,7 +6,9 @@ CREATE TABLE IF NOT EXISTS listings (
   title TEXT NOT NULL,
   project TEXT,                         -- condo / building name
   deal TEXT NOT NULL DEFAULT 'rent',    -- rent | sale | both
-  rent_price INTEGER,                   -- THB / month
+  rent_price INTEGER,                   -- THB / month (long-term lease)
+  rent_short_price INTEGER,             -- THB / month for a short lease (optional)
+  rent_short_months INTEGER,            -- length of that short lease, e.g. 6
   sale_price INTEGER,                   -- THB
   station TEXT,                         -- station slug (see src/data.js)
   walk_min INTEGER,
